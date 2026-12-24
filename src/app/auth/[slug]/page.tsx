@@ -14,7 +14,9 @@ function AuthForm() {
   const [loading, setLoading] = useState(false);
 
   const isAdmin = slug === "admin";
-  const next = searchParams.get("next") || (isAdmin ? "/admin" : `/${slug}`);
+  const asked = searchParams.get("next");
+  // Only ever go on to a page of this site.
+  const next = asked && /^\/(?![/\\])/.test(asked) ? asked : isAdmin ? "/admin" : `/${slug}`;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOctokit, OWNER, REPO } from "@/lib/github";
 import type { Feedback, FeedbackSubmission, FeedbackStatus } from "@/lib/feedback";
+import { requireAdmin } from "@/lib/admin-session";
 
 const LABEL = "walkthrough-feedback";
 
@@ -73,7 +74,10 @@ function issueToFeedback(
   };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const octokit = getOctokit();
 
@@ -138,6 +142,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   const {
     id,
     status,
@@ -218,6 +225,9 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   const { id } = await req.json();
 
   if (!id) {

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getOctokit, OWNER, REPO } from "@/lib/github";
+import { requireAdmin } from "@/lib/admin-session";
 
 export async function GET(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const slug = req.nextUrl.searchParams.get("slug");
     const octokit = getOctokit();

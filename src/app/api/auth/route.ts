@@ -5,6 +5,7 @@ import {
   AUTH_COOKIE_PREFIX,
   ADMIN_COOKIE,
 } from "@/lib/auth";
+import { ADMIN_SESSION_SECONDS, createAdminSession, isAdminPassword } from "@/lib/admin-session";
 
 export async function POST(req: NextRequest) {
   const { slug, password } = await req.json();
@@ -17,24 +18,23 @@ export async function POST(req: NextRequest) {
   }
 
   if (slug === "admin") {
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (!adminPassword) {
+    if (!process.env.ADMIN_PASSWORD) {
       return NextResponse.json(
         { error: "Admin access not configured" },
         { status: 500 }
       );
     }
 
-    if (password !== adminPassword) {
+    if (!(await isAdminPassword(password))) {
       return NextResponse.json({ error: "Invalid password" }, { status: 401 });
     }
 
     const res = NextResponse.json({ success: true });
-    res.cookies.set(ADMIN_COOKIE, "1", {
+    res.cookies.set(ADMIN_COOKIE, await createAdminSession(), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24,
+      maxAge: ADMIN_SESSION_SECONDS,
       path: "/",
     });
     return res;

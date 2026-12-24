@@ -6,8 +6,12 @@ import {
   addIssueComment,
   closeIssue,
 } from "@/lib/github";
+import { requireAdmin } from "@/lib/admin-session";
 
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { prNumber, branchName, feedbackIssueNumbers } = await req.json();
 
@@ -56,6 +60,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   const sha = req.nextUrl.searchParams.get("sha");
   if (!sha) {
     return NextResponse.json({ error: "sha is required" }, { status: 400 });

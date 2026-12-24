@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { forwardSignIn, isAdminRequest } from "@/lib/admin-session";
 import toolDescriptor from "@/lib/mcp-tool-descriptor.json";
 
 export const maxDuration = 120;
@@ -19,7 +20,8 @@ export async function GET() {
  * POST /api/mcp
  *
  * MCP tool invocation endpoint. Accepts MCP-style tool calls and
- * forwards to the internal /api/generate endpoint.
+ * forwards to the internal /api/generate endpoint. Admins only: a tool sends
+ * `Authorization: Bearer <ADMIN_PASSWORD>`.
  *
  * Body (MCP format):
  * {
@@ -28,6 +30,16 @@ export async function GET() {
  * }
  */
 export async function POST(req: NextRequest) {
+  if (!(await isAdminRequest(req))) {
+    return NextResponse.json(
+      {
+        content: [{ type: "text", text: "Sign in as an admin at /auth/admin first." }],
+        isError: true,
+      },
+      { status: 401 },
+    );
+  }
+
   try {
     const body = await req.json();
     const { name, arguments: args } = body;
@@ -62,7 +74,7 @@ export async function POST(req: NextRequest) {
     const origin = req.nextUrl.origin;
     const generateRes = await fetch(`${origin}/api/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...forwardSignIn(req) },
       body: JSON.stringify({
         ...args,
         stream: false,

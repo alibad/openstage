@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { closePR, deleteBranch } from "@/lib/github";
+import { requireAdmin } from "@/lib/admin-session";
 
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { prNumber, branchName } = await req.json();
 

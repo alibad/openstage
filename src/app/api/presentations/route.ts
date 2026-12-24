@@ -5,6 +5,7 @@ import {
   type PresentationIssuePayload,
 } from "@/lib/github";
 import { hashPassword } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin-session";
 
 function slugify(str: string) {
   return str
@@ -14,6 +15,9 @@ function slugify(str: string) {
 }
 
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { title, customer, brief, accentColor, password, files } =
       await req.json();
@@ -106,6 +110,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { slug, title, brief } = await req.json();
 

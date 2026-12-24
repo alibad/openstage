@@ -12,6 +12,7 @@ import {
   createPR,
   getFileContent,
 } from "@/lib/github";
+import { requireAdmin } from "@/lib/admin-session";
 
 export const maxDuration = 120;
 
@@ -77,6 +78,9 @@ function buildRegistryEntry(
  * Response (stream=false): JSON with generated content + deploy info
  */
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const body = await req.json();
     const {

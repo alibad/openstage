@@ -3,6 +3,7 @@ import {
   presentations,
   type PresentationMeta,
 } from "@/content/registry";
+import { isAdminSession } from "@/lib/admin-session";
 import { AUTH_COOKIE_PREFIX, ADMIN_COOKIE } from "@/lib/auth";
 
 function buildVisibilityMap() {
@@ -15,34 +16,13 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const visibilityMap = buildVisibilityMap();
 
-  // Admin section — requires admin password (when ADMIN_PASSWORD is set)
-  if (pathname.startsWith("/admin")) {
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (adminPassword) {
-      const cookie = request.cookies.get(ADMIN_COOKIE);
-      if (cookie?.value !== "1") {
-        const loginUrl = request.nextUrl.clone();
-        loginUrl.pathname = "/auth/admin";
-        loginUrl.searchParams.set("next", pathname);
-        return NextResponse.redirect(loginUrl);
-      }
-    }
-    return NextResponse.next();
-  }
-
-  // Feedback admin (/fb) — also requires admin
-  if (pathname === "/fb") {
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (adminPassword) {
-      const cookie = request.cookies.get(ADMIN_COOKIE);
-      if (cookie?.value !== "1") {
-        const loginUrl = request.nextUrl.clone();
-        loginUrl.pathname = "/auth/admin";
-        loginUrl.searchParams.set("next", pathname);
-        return NextResponse.redirect(loginUrl);
-      }
-    }
-    return NextResponse.next();
+  // Admin section and feedback admin (/fb)
+  if (pathname.startsWith("/admin") || pathname === "/fb") {
+    if (await isAdminSession(request.cookies.get(ADMIN_COOKIE)?.value)) return NextResponse.next();
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/auth/admin";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   // Per-presentation visibility + password gate

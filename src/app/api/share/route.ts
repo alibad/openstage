@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { put, list, del } from "@vercel/blob";
 import { randomUUID } from "crypto";
+import { requireAdmin } from "@/lib/admin-session";
 
 export const maxDuration = 30;
 
@@ -22,6 +23,9 @@ export const maxDuration = 30;
  * { shareId, shareUrl, expiresAt }
  */
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { slug, html, title, expiresInDays = 7 } = await req.json();
 
@@ -88,7 +92,10 @@ export async function GET(req: NextRequest) {
   const shareId = req.nextUrl.searchParams.get("id");
 
   if (!shareId) {
-    // List recent shares
+    // Listing every share is for admins; opening one by its id is not.
+    const refused = await requireAdmin(req);
+    if (refused) return refused;
+
     try {
       const { blobs } = await list({ prefix: "shares/", limit: 50 });
       const metaBlobs = blobs.filter((b) => b.pathname.endsWith(".json"));
@@ -141,6 +148,9 @@ export async function GET(req: NextRequest) {
  * Deletes a share.
  */
 export async function DELETE(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   const shareId = req.nextUrl.searchParams.get("id");
 
   if (!shareId) {

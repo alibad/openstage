@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Octokit } from "@octokit/rest";
+import { forwardSignIn, requireAdmin } from "@/lib/admin-session";
 
 export const maxDuration = 120;
 
@@ -32,6 +33,9 @@ interface RepoFile {
  * }
  */
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const body = await req.json();
     const {
@@ -117,7 +121,7 @@ export async function POST(req: NextRequest) {
     const origin = req.nextUrl.origin;
     const generateRes = await fetch(`${origin}/api/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...forwardSignIn(req) },
       body: JSON.stringify(generatePayload),
     });
 

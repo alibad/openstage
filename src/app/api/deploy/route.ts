@@ -6,6 +6,7 @@ import {
   createPR,
   getFileContent,
 } from "@/lib/github";
+import { requireAdmin } from "@/lib/admin-session";
 
 function slugify(str: string) {
   return str
@@ -62,6 +63,9 @@ function buildRegistryEntry(
 }
 
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const { slug: rawSlug, title, description, contentCode, mode, branchName } =
       await req.json();

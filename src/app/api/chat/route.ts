@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { buildSystemPrompt, type StudioContext } from "@/lib/ai-context";
 import { getFileContent } from "@/lib/github";
+import { forwardSignIn, requireAdmin } from "@/lib/admin-session";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -15,6 +16,9 @@ interface ChatMessage {
 }
 
 export async function POST(req: NextRequest) {
+  const refused = await requireAdmin(req);
+  if (refused) return refused;
+
   try {
     const {
       messages,
@@ -47,7 +51,8 @@ export async function POST(req: NextRequest) {
     if (mode === "feedback" && slug) {
       try {
         const statusRes = await fetch(
-          `${req.nextUrl.origin}/api/presentations/status?slug=${slug}`
+          `${req.nextUrl.origin}/api/presentations/status?slug=${slug}`,
+          { headers: forwardSignIn(req) }
         );
         const statusData = await statusRes.json();
         for (const issue of statusData.issues || []) {
@@ -63,7 +68,8 @@ export async function POST(req: NextRequest) {
 
       try {
         const feedbackRes = await fetch(
-          `${req.nextUrl.origin}/api/feedback?slug=${slug}`
+          `${req.nextUrl.origin}/api/feedback?slug=${slug}`,
+          { headers: forwardSignIn(req) }
         );
         const feedbackData = await feedbackRes.json();
         for (const issue of feedbackData.issues || []) {

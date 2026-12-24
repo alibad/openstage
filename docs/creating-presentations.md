@@ -21,7 +21,7 @@ The admin dashboard at `/admin` lets non-developers create and manage presentati
 
 ### Access
 
-The admin panel requires the `ADMIN_PASSWORD` environment variable. In production, the entire site also requires `SITE_PASSWORD`.
+The admin panel requires the `ADMIN_PASSWORD` environment variable. The same sign-in covers the admin API; a tool sends `Authorization: Bearer <ADMIN_PASSWORD>`. In production, the entire site also requires `SITE_PASSWORD`.
 
 ## Developer mode (code)
 
