@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
 import { Inter, JetBrains_Mono, Noto_Sans_Arabic, Instrument_Serif } from "next/font/google";
 import { Suspense } from "react";
+import { LiveTour } from "@/components/admin/live-tour";
 import { FeedbackWidgetLoader } from "@/components/feedback-widget/FeedbackWidgetLoader";
 import { Toaster } from "sonner";
 import { BrandProvider } from "@/lib/brand";
@@ -86,6 +87,7 @@ export default function RootLayout({
           </Suspense>
           <FeedbackWidgetLoader />
           <Toaster position="bottom-left" richColors />
+          <LiveTour />
         </BrandProvider>
       </body>
     </html>

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { WalkthroughLibrary } from "@/components/admin/walkthrough-library";
 import { CatalogDashboard } from "./catalog";
 import { firstScreenshot, getAllIssues, getCatalog, getFixes, getRunVerdict } from "./_data";
 
@@ -7,6 +8,20 @@ import { firstScreenshot, getAllIssues, getCatalog, getFixes, getRunVerdict } fr
 export const dynamic = "force-dynamic";
 
 export default function WalkthroughsPage() {
+  return (
+    <div className="space-y-12">
+      <section aria-labelledby="tours" className="space-y-4">
+        <h1 id="tours" className="text-2xl font-bold tracking-tight">
+          Tours
+        </h1>
+        <WalkthroughLibrary />
+      </section>
+      <FeatureCatalog />
+    </div>
+  );
+}
+
+function FeatureCatalog() {
   const catalog = getCatalog();
   const fixes = getFixes();
   const issues = getAllIssues();
