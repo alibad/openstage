@@ -1,0 +1,75 @@
+/* This site's colours for the shared admin kit, and the few pieces only these pages use. */
+:root:has(.deck-admin) {
+  --adm-page: var(--color-bg-light); --adm-panel: var(--color-surface); --adm-ink: var(--color-foreground); --adm-muted: var(--color-muted);
+  --adm-line: var(--color-border); --adm-accent: var(--deck-admin-accent, color-mix(in oklab, var(--color-accent) 72%, #1e1b4b)); --adm-alert: #c2410c;
+}
+.deck-admin-page { max-width: 1120px; margin: 0 auto; padding: 32px 32px 72px; }
+.deck-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; color: #fff; font-size: 13px; }
+
+.deck-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.deck-stat { position: relative; display: block; width: 100%; padding: 18px 20px; border: 1px solid var(--adm-line); border-radius: 16px; background: var(--adm-panel); text-align: left; cursor: pointer; transition: border-color .12s; }
+.deck-stat:hover { border-color: var(--adm-accent); }
+.deck-stat > span { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--adm-muted); }
+.deck-stat > span svg { width: 16px; height: 16px; }
+.deck-stat > b { display: block; margin-top: 8px; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.deck-stat > b.is-unknown { font-size: 20px; line-height: 35px; letter-spacing: 0; }
+.deck-stat > small { display: block; margin-top: 6px; font-size: 12.5px; color: var(--adm-muted); }
+
+/* The kit draws rows and facts inside its panel; here they stand on the page. */
+.deck-list { overflow: hidden; border: 1px solid var(--adm-line); border-radius: 16px; background: var(--adm-panel); }
+.deck-item { display: flex; align-items: center; border-top: 1px solid var(--adm-line); }
+.deck-item:first-child { border-top: 0; }
+.deck-item > button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 8px 14px 18px; text-align: left; cursor: pointer; }
+.deck-item:hover { background: var(--adm-soft); }
+.deck-item > button > span:nth-child(2) { flex: 1; min-width: 0; }
+.deck-item b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-item small { display: block; margin-top: 1px; font-size: 13px; color: var(--adm-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck-item-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--adm-soft); color: var(--adm-muted); }
+.deck-item-icon svg { width: 18px; height: 18px; }
+.deck-item-note { flex: none; font-size: 13px; color: var(--adm-muted); }
+.deck-item-note.is-warning { color: var(--adm-alert); font-weight: 600; }
+.deck-item > a { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: 8px; border-radius: 10px; color: var(--adm-muted); }
+.deck-item > a:hover { background: var(--adm-soft); color: var(--adm-ink); }
+.deck-item > a svg { width: 17px; height: 17px; }
+.deck-empty { padding: 20px; font-size: 14px; color: var(--adm-muted); }
+
+.deck-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.deck-tabs button { padding: 6px 12px; border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-panel); font-size: 13.5px; color: var(--adm-muted); cursor: pointer; }
+.deck-tabs button:hover { color: var(--adm-ink); }
+.deck-tabs button[aria-pressed=true] { border-color: var(--adm-accent); color: var(--adm-accent); font-weight: 600; }
+.deck-tabs b { margin-left: 5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.deck-note { font-size: 14.5px; line-height: 1.6; color: var(--adm-muted); overflow-wrap: anywhere; }
+.deck-comments li { padding: 12px 0; border-top: 1px solid var(--adm-line); }
+.deck-comments li:first-child { border-top: 0; }
+.deck-comments small { font-size: 12.5px; color: var(--adm-muted); }
+.deck-comments p { margin-top: 4px; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.deck-facts ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.deck-facts .adm-fact { position: relative; display: block; width: 100%; height: 100%; padding: 12px 14px; border: 1px solid var(--adm-line); border-radius: 12px; text-align: left; }
+.deck-facts .adm-fact.adm-open { cursor: pointer; }
+.deck-facts .adm-fact.adm-open:hover { border-color: var(--adm-accent); }
+.deck-facts .adm-fact small { display: block; font-size: 12.5px; color: var(--adm-muted); }
+.deck-facts .adm-fact b { display: block; margin-top: 2px; font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.deck-facts .adm-fact em { display: block; font-size: 12.5px; font-style: normal; color: var(--adm-muted); }
+.deck-facts .adm-fact svg { position: absolute; top: 13px; right: 10px; color: var(--adm-muted); }
+
+@media (max-width: 860px) {
+  .deck-admin-page { padding: 20px 16px calc(100px + env(safe-area-inset-bottom)); }
+  .deck-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .deck-stat { padding: 14px; }
+  .deck-stat > b { font-size: 26px; }
+  .deck-item > button { padding-left: 14px; }
+  /* The feedback button stays clear of the menu bar. */
+  body:has(.deck-admin) > button.fixed.bottom-6, body:has(.deck-admin) > div.fixed.bottom-6 { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}
+
+.deck-panel { padding: 22px 24px; border: 1px solid var(--adm-line); border-radius: 16px; background: var(--adm-panel); }
+.deck-panel h2, .deck-panel h3 { font-size: 17px; font-weight: 650; }
+.deck-panel .adm-section { margin-top: 22px; }
+.deck-panel .adm-section > p { margin-top: 2px; font-size: 13.5px; color: var(--adm-muted); }
+.deck-panel .adm-rows { margin: 8px -10px 0; }
+.deck-panel .adm-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 10px; border-radius: 11px; font-size: 14.5px; text-align: left; }
+.deck-panel .adm-row.adm-open { cursor: pointer; }
+.deck-panel :is(.adm-empty, .adm-more) { margin-top: 8px; font-size: 14px; color: var(--adm-muted); }
+.deck-panel .adm-more { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

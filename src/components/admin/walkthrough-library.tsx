@@ -24,7 +24,7 @@ function every(again: () => void) {
 }
 
 /** The films and live tours Hangar publishes. */
-export function WalkthroughLibrary({ waiting }: { waiting?: { id: string; title: string; summary?: string }[] }) {
+export function WalkthroughLibrary({ waiting }: { waiting?: { id: string; title: string; summary?: string; guide?: { href: string } }[] }) {
   return (
     <HangarWalkthroughs
       className={theme.theme}

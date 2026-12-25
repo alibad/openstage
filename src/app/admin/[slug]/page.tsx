@@ -1,37 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getPresentationBySlug } from "@/content/registry";
-import {
-  ArrowLeft,
-  ExternalLink,
-  Lock,
-  Building2,
-  Palette,
-  Send,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  CircleDot,
-  Clock,
-  Globe,
-} from "lucide-react";
-
-interface IssueInfo {
-  issueNumber: number;
-  issueUrl: string;
-  state: string;
-  title: string;
-  createdAt: string;
-  labels: string[];
-  comments: {
-    body: string;
-    createdAt: string;
-    author: string;
-  }[];
-}
+import { AlertCircle, ArrowLeft, CheckCircle2, ExternalLink, Loader2, Send } from "lucide-react";
+import { DeckBody, RequestRows, useDeckDetails } from "@/components/admin/deck-details";
 
 export default function PresentationDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -43,16 +17,7 @@ export default function PresentationDetailPage() {
     issueUrl?: string;
     error?: string;
   } | null>(null);
-  const [issues, setIssues] = useState<IssueInfo[]>([]);
-  const [loadingIssues, setLoadingIssues] = useState(true);
-
-  useEffect(() => {
-    fetch(`/api/presentations/status?slug=${slug}`)
-      .then((r) => r.json())
-      .then((data) => setIssues(data.issues || []))
-      .catch(() => {})
-      .finally(() => setLoadingIssues(false));
-  }, [slug]);
+  const { requests, loading, problem, reload } = useDeckDetails();
 
   async function handleUpdate(e: React.FormEvent) {
     e.preventDefault();
@@ -76,6 +41,7 @@ export default function PresentationDetailPage() {
       if (res.ok) {
         setResult({ success: true, issueUrl: data.issueUrl });
         setUpdateBrief("");
+        reload();
       } else {
         setResult({ success: false, error: data.error });
       }
@@ -94,7 +60,7 @@ export default function PresentationDetailPage() {
           href="/admin"
           className="text-accent hover:underline text-sm mt-2 inline-block"
         >
-          Back to Dashboard
+          Dashboard
         </Link>
       </div>
     );
@@ -107,68 +73,32 @@ export default function PresentationDetailPage() {
         className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to Dashboard
+        Dashboard
       </Link>
 
-      {/* Header */}
-      <div className="p-6 rounded-2xl border border-border bg-surface mb-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-foreground">{meta.title}</h1>
-            {meta.subtitle && (
-              <p className="text-muted text-sm mt-1">{meta.subtitle}</p>
-            )}
-          </div>
-          <Link
-            href={`/${meta.slug}`}
-            target="_blank"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted hover:text-foreground border border-border hover:border-accent/20 rounded-lg transition-all shrink-0"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            View Live
-          </Link>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">{meta.title}</h1>
+          {meta.subtitle && <p className="text-muted mt-1">{meta.subtitle}</p>}
         </div>
+        <Link
+          href={`/${meta.slug}`}
+          target="_blank"
+          className="flex items-center gap-1.5 px-3 py-2 text-sm border border-border bg-surface hover:border-accent rounded-lg transition-all shrink-0"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          Open the presentation
+        </Link>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-4 mt-4 text-xs text-muted">
-          <span className="flex items-center gap-1">
-            {meta.protected ? (
-              <Lock className="w-3 h-3" />
-            ) : (
-              <Globe className="w-3 h-3" />
-            )}
-            {meta.protected ? "Password Protected" : "Public"}
-          </span>
-          {meta.customer && (
-            <span className="flex items-center gap-1">
-              <Building2 className="w-3 h-3" />
-              {meta.customer}
-            </span>
-          )}
-          {meta.accentColor && (
-            <span className="flex items-center gap-1">
-              <Palette className="w-3 h-3" />
-              <span
-                className="w-3 h-3 rounded-full border border-border"
-                style={{ backgroundColor: meta.accentColor }}
-              />
-              {meta.accentColor}
-            </span>
-          )}
-          <span>
-            <Clock className="w-3 h-3 inline mr-1" />
-            {meta.date}
-          </span>
-          <span className="text-muted/50">/{meta.slug}</span>
-        </div>
-
-        <p className="text-sm text-muted mt-4 leading-relaxed">
-          {meta.description}
-        </p>
+      <div className="deck-panel deck-facts mb-6">
+        <p className="deck-note mb-5">{meta.description}</p>
+        <DeckBody deck={meta} page />
       </div>
 
       {/* Request Update */}
-      <div className="p-6 rounded-2xl border border-border bg-surface mb-6">
-        <h2 className="text-lg font-semibold mb-1">Request Update</h2>
+      <div className="deck-panel mb-6">
+        <h2 className="mb-1">Ask for a change</h2>
         <p className="text-xs text-muted mb-4">
           Describe what you want to change. Claude Code will update the
           presentation and redeploy.
@@ -216,12 +146,12 @@ export default function PresentationDetailPage() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Submitting...
+                  Sending
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  Submit Update Request
+                  Send request
                 </>
               )}
             </button>
@@ -229,62 +159,17 @@ export default function PresentationDetailPage() {
         </form>
       </div>
 
-      {/* Issue History */}
-      <div className="p-6 rounded-2xl border border-border bg-surface">
-        <h2 className="text-lg font-semibold mb-4">Request History</h2>
-        {loadingIssues ? (
-          <div className="flex items-center gap-2 text-sm text-muted py-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Loading...
-          </div>
-        ) : issues.length === 0 ? (
-          <p className="text-sm text-muted">No requests for this presentation yet.</p>
+      <div className="deck-panel">
+        <h2>Requests</h2>
+        {loading ? (
+          <p className="deck-note mt-2">Loading</p>
+        ) : problem ? (
+          <p className="deck-note mt-2">Not available: GitHub could not be read.</p>
         ) : (
-          <div className="space-y-4">
-            {issues.map((issue) => (
-              <div
-                key={issue.issueNumber}
-                className="p-4 rounded-lg border border-border"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <CircleDot
-                      className={`w-4 h-4 ${issue.state === "open" ? "text-success" : "text-muted"}`}
-                    />
-                    <a
-                      href={issue.issueUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-medium text-foreground hover:text-accent transition-colors"
-                    >
-                      {issue.title}
-                    </a>
-                  </div>
-                  <span className="text-xs text-muted">
-                    #{issue.issueNumber}
-                  </span>
-                </div>
-
-                {issue.comments.length > 0 && (
-                  <div className="mt-3 space-y-2 pl-6 border-l-2 border-border">
-                    {issue.comments.map((c, i) => (
-                      <div key={i} className="text-xs">
-                        <span className="font-medium text-foreground">
-                          {c.author}
-                        </span>
-                        <span className="text-muted ml-2">
-                          {new Date(c.createdAt).toLocaleDateString()}
-                        </span>
-                        <p className="text-muted mt-0.5 line-clamp-3">
-                          {c.body}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <RequestRows
+            requests={requests.filter((r) => r.slug === meta.slug)}
+            empty="Nobody has asked for a change to this presentation yet."
+          />
         )}
       </div>
     </div>

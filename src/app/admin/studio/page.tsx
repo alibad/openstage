@@ -47,7 +47,7 @@ export default function StudioPage() {
   }, [selectedSlug, mode]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-120px)]">
+    <div className="flex flex-col h-[calc(100dvh-104px)] max-[860px]:h-[calc(100dvh-120px)]">
       {/* Mode tabs + selector */}
       <div className="flex items-center gap-4 mb-4 flex-wrap">
         <div className="flex items-center gap-1 p-1 rounded-xl bg-bg-light-surface border border-border">
@@ -88,12 +88,16 @@ export default function StudioPage() {
           <Layers className="w-3.5 h-3.5 text-muted shrink-0" />
           <span className="text-xs text-muted mr-1">Sections:</span>
           {sections.map((s) => (
-            <span
+            <a
               key={s}
-              className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-accent-light border border-accent/10 text-accent"
+              href={`/${selectedSlug}#${s}`}
+              target="_blank"
+              rel="noreferrer"
+              title="Open the presentation at this section"
+              className="text-xs px-2 py-1 rounded-md border border-border bg-surface text-foreground hover:border-accent transition-colors"
             >
               {s}
-            </span>
+            </a>
           ))}
         </div>
       )}

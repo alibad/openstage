@@ -486,7 +486,7 @@ export function WalkthroughGallery({
           <ul>
             {waiting.map((item) => (
               <li key={item.id}>
-                <span>{item.title}</span>
+                <span>{item.guide ? <a href={item.guide.href}>{item.title}</a> : item.title}</span>
                 {item.summary && <small>{item.summary}</small>}
               </li>
             ))}
