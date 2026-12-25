@@ -1,0 +1,10 @@
+/* This app's colours for the shared gallery. */
+.theme {
+  --wg-accent: #b93e24;
+  --wg-on-accent: #fff;
+  --wg-ink: var(--color-foreground);
+  --wg-muted: var(--color-muted);
+  --wg-surface: var(--color-surface);
+  --wg-line: var(--color-border);
+  --wg-radius: 16px;
+}

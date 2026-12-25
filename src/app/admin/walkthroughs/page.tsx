@@ -8,44 +8,25 @@ import { firstScreenshot, getAllIssues, getCatalog, getFixes, getRunVerdict } fr
 export const dynamic = "force-dynamic";
 
 export default function WalkthroughsPage() {
-  return (
-    <div className="space-y-12">
-      <section aria-labelledby="tours" className="space-y-4">
-        <h1 id="tours" className="text-2xl font-bold tracking-tight">
-          Tours
-        </h1>
-        <WalkthroughLibrary />
-      </section>
-      <FeatureCatalog />
-    </div>
-  );
-}
-
-function FeatureCatalog() {
   const catalog = getCatalog();
   const fixes = getFixes();
   const issues = getAllIssues();
-  const run = getRunVerdict();
-
-  // The page must work with only fixes.json, only catalog.json, or neither.
-  if (!catalog && fixes.length === 0) {
-    return (
-      <div className="px-6 py-16">
-        <h1 className="text-2xl font-semibold mb-2">No walkthroughs yet</h1>
-        <p className="text-muted">
-          Run <code className="font-mono text-sm px-1.5 py-0.5 rounded bg-foreground/5">/walkthrough catalog</code> to
-          discover and document features.
-        </p>
-      </div>
-    );
-  }
-
-  const thumbs: Record<string, string | null> = {};
-  for (const f of catalog?.features ?? []) thumbs[f.featureId] = firstScreenshot(f.featureId);
+  const features = catalog?.features ?? [];
+  const thumbs = Object.fromEntries(features.map((f) => [f.featureId, firstScreenshot(f.featureId)]));
+  // The catalog earns its place once something in it was captured. Until then its
+  // features are a quiet list under the films.
+  const captured = fixes.length > 0 || issues.length > 0 || Object.values(thumbs).some(Boolean);
 
   return (
-    <Suspense fallback={<div className="px-6 py-16 text-muted">Loading walkthroughs…</div>}>
-      <CatalogDashboard catalog={catalog} fixes={fixes} issues={issues} run={run} thumbs={thumbs} />
-    </Suspense>
+    <div className="space-y-12">
+      <WalkthroughLibrary
+        waiting={captured ? undefined : features.map((f) => ({ id: f.featureId, title: f.featureName }))}
+      />
+      {captured && (
+        <Suspense fallback={<div className="py-16 text-muted">Loading the feature guides…</div>}>
+          <CatalogDashboard catalog={catalog} fixes={fixes} issues={issues} run={getRunVerdict()} thumbs={thumbs} />
+        </Suspense>
+      )}
+    </div>
   );
 }
