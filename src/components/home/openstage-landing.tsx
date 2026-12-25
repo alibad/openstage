@@ -1,3 +1,4 @@
+import { createElement } from "react";
 // The Openstage front door in the Human Quest family look ("The Path", 4 Nov 2026).
 // Every picture on this page is a real frame captured from a running Openstage deck
 // (public/screens, taken with Playwright from this app). The full deck list stays
@@ -59,6 +60,11 @@ export default function OpenstageLanding() {
         ]}
         cta={{ label: "Watch a deck", href: FLAGSHIP }}
       />
+
+      <script src="https://www.humanquest.net/embed/hq-ai-path.js" async />
+      {createElement("hq-ai-path", { "data-stop": "openstage" },
+        <a href="https://www.humanquest.net/ai-patterns">Human Quest · AI Path</a>
+      )}
 
       <main>
         <HqHero
