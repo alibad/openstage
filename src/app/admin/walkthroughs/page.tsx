@@ -20,7 +20,7 @@ export default function WalkthroughsPage() {
   return (
     <div className="space-y-12">
       <WalkthroughLibrary
-        waiting={captured ? undefined : features.map((f) => ({ id: f.featureId, title: f.featureName }))}
+        waiting={captured ? undefined : features.map((f) => ({ id: f.featureId, title: f.featureName, guide: { href: `/admin/walkthroughs/${f.featureId}` } }))}
       />
       {captured && (
         <Suspense fallback={<div className="py-16 text-muted">Loading the feature guides…</div>}>

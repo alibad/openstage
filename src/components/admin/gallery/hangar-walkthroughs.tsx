@@ -71,7 +71,7 @@ export function HangarWalkthroughs({
   /** Repeats `load` so access to the files outlasts a sign-in token. Returns its own stop. */
   every: (again: () => void) => () => void;
   /** Parts of the app nobody has captured yet, listed quietly at the end. */
-  waiting?: { id: string; title: string; summary?: string }[];
+  waiting?: { id: string; title: string; summary?: string; guide?: { href: string } }[];
   appName: string;
   storageKey: string;
   title?: string;

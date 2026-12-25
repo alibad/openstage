@@ -26,7 +26,7 @@ export default async function IssuePage({ params }: { params: Promise<{ issueId:
   const sevCls = sev === "critical" ? "bg-red-500/10 text-red-600" : sev === "major" ? "bg-amber-500/10 text-amber-600" : "bg-blue-500/10 text-blue-600";
 
   return (
-    <article className="px-6 py-8 space-y-8 max-w-5xl">
+    <article className="space-y-8 max-w-5xl">
       <nav className="text-xs text-muted flex flex-wrap items-center gap-1.5">
         <Link href="/admin/walkthroughs?tab=issues" className="hover:text-foreground">Issues</Link>
         <span>›</span>

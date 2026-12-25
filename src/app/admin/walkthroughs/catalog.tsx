@@ -5,10 +5,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Layers, CheckCircle2, AlertTriangle, Video, Users, ChevronDown, ExternalLink, CircleDot, Search } from "lucide-react";
+import { Rows, useDetails, type Row } from "@/components/admin-kit/admin-kit";
 import { cn } from "@/lib/cn";
 import { Prose } from "./_components/prose";
 import { ScreenshotLightbox, type LightboxStep } from "./_components/lightbox";
-import { issueUrl, commitUrl, type Catalog, type Fix, type Issue, type RunVerdict } from "./_types";
+import { issueUrl, commitUrl, type Catalog, type CatalogFeature, type Fix, type Issue, type RunVerdict } from "./_types";
 
 type Tab = "features" | "personas" | "issues" | "fixes";
 type StatusFilter = "all" | "done" | "pending" | "issues";
@@ -29,6 +30,7 @@ export function CatalogDashboard({
   thumbs: Record<string, string | null>;
 }) {
   const router = useRouter();
+  const { open, leave } = useDetails();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -86,12 +88,27 @@ export function CatalogDashboard({
   const openIssues = issues.filter((i) => !i.fixedAt).length;
   const verified = fixes.filter((f) => f.status === "verified").length;
 
+  const go = (href: string) => () => leave(() => router.push(href));
+  const isDocumented = (f: CatalogFeature) => f.desktopStatus === "done" || f.mobileStatus === "done";
+  const showFeatures = (title: string, list: CatalogFeature[]) => open({
+    kicker: "Walkthroughs", title, value: list.length,
+    body: <Rows rows={list.map((f): Row => ({ key: f.featureId, label: f.featureName, sub: `${f.category}, ${f.route}`, note: isDocumented(f) ? "Documented" : "Pending", onOpen: go(`/admin/walkthroughs/${f.featureId}`) }))} />,
+  });
+  const showIssues = () => open({
+    kicker: "Walkthroughs", title: "Issues", value: openIssues, sub: `Open now. ${issues.length - openIssues} are fixed.`,
+    body: <Rows empty="No issues recorded." rows={[...issues].sort((a, b) => Number(!!a.fixedAt) - Number(!!b.fixedAt)).map((i): Row => ({ key: `${i.featureId}-${i.id}`, label: i.title, sub: `${i.featureName ?? ""} ${i.route ?? ""}`, note: i.fixedAt ? "Fixed" : i.severity ?? "minor", onOpen: go(`/admin/walkthroughs/issues/${i.id}`) }))} />,
+  });
+  const showPersonas = () => open({
+    kicker: "Walkthroughs", title: "Personas", value: personas.length,
+    body: <Rows empty="No personas detected." rows={personas.map((p): Row => ({ key: p.id, label: p.name, sub: p.description, note: p.entryPoint, href: p.entryPoint }))} />,
+  });
+
   const stats = [
-    { icon: Layers, value: features.length, label: "features", sub: `${categories.length} categories` },
-    { icon: CheckCircle2, value: documented, label: "documented", sub: `${features.length - documented} pending` },
-    { icon: Video, value: videos, label: "videos", sub: "desktop + mobile" },
-    { icon: AlertTriangle, value: openIssues, label: "open issues", sub: `${issues.length - openIssues} fixed` },
-    { icon: Users, value: personas.length, label: "personas", sub: `${verified} fixes verified` },
+    { icon: Layers, value: features.length, label: "features", sub: `${categories.length} categories`, onOpen: () => showFeatures("Features", features) },
+    { icon: CheckCircle2, value: documented, label: "documented", sub: `${features.length - documented} pending`, onOpen: () => showFeatures("Documented features", features.filter(isDocumented)) },
+    { icon: Video, value: videos, label: "videos", sub: "desktop + mobile", onOpen: () => showFeatures("Features with a video", features.filter((f) => f.videoStatus === "done")) },
+    { icon: AlertTriangle, value: openIssues, label: "open issues", sub: `${issues.length - openIssues} fixed`, onOpen: showIssues },
+    { icon: Users, value: personas.length, label: "personas", sub: `${verified} fixes verified`, onOpen: showPersonas },
   ];
 
   const tabs: { id: Tab; label: string; count: number }[] = [
@@ -110,7 +127,7 @@ export function CatalogDashboard({
   };
 
   return (
-    <div className="px-6 py-8 space-y-8">
+    <div className="space-y-8">
       {/* Header — brand colours come from the catalog JSON, so inline style is correct here. */}
       <header
         className="rounded-2xl p-8 text-white"
@@ -128,7 +145,7 @@ export function CatalogDashboard({
       {/* Stat strip — one horizontal row, not five tall cards. */}
       <div className="flex flex-wrap items-stretch gap-x-8 gap-y-3 rounded-xl border border-border bg-surface px-5 py-3">
         {stats.map((s, i) => (
-          <div key={s.label} className={cn("flex items-center gap-3 min-w-0", i > 0 && "sm:border-l sm:border-border sm:pl-8")}>
+          <button type="button" key={s.label} onClick={s.onOpen} className={cn("flex items-center gap-3 min-w-0 cursor-pointer text-left hover:text-accent", i > 0 && "sm:border-l sm:border-border sm:pl-8")}>
             <s.icon className="w-4 h-4 text-muted shrink-0" />
             <div>
               <div className="flex items-baseline gap-1.5">
@@ -137,7 +154,7 @@ export function CatalogDashboard({
               </div>
               <div className="text-[11px] text-muted">{s.sub}</div>
             </div>
-          </div>
+          </button>
         ))}
         <div className="flex items-center gap-2 text-[11px] text-muted sm:ml-auto">
           <CircleDot className={cn("w-3.5 h-3.5", run.verdict === "fresh" ? "text-emerald-500" : run.verdict === "never" ? "text-muted" : "text-amber-500")} />

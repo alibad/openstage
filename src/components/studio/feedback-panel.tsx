@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
+import type { Feedback } from "@/lib/feedback";
 
 interface FeedbackIssue {
   number: number;
@@ -40,7 +41,19 @@ export function FeedbackPanel({
     Promise.all([
       fetch(`/api/feedback?slug=${slug}`)
         .then((r) => r.json())
-        .then((d) => d.issues || [])
+        .then((all: Feedback[]) =>
+          (Array.isArray(all) ? all : [])
+            .filter((f) => f.pageUrl.replace(/^https?:\/\/[^/]+/, "").replace(/[?#].*$/, "") === `/${slug}`)
+            .map((f) => ({
+              number: f.issueNumber,
+              title: f.content,
+              body: f.selectedText ?? "",
+              state: f.status === "completed" ? "closed" : "open",
+              html_url: f.issueUrl,
+              labels: [],
+              created_at: f.createdAt,
+            }))
+        )
         .catch(() => []),
       fetch(`/api/presentations/status?slug=${slug}`)
         .then((r) => r.json())
@@ -79,7 +92,7 @@ export function FeedbackPanel({
   if (issues.length === 0) return null;
 
   return (
-    <div className="mb-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.03] overflow-hidden">
+    <div className="mb-3 max-h-56 shrink-0 overflow-y-auto rounded-xl border border-amber-500/20 bg-amber-500/[0.03]">
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between px-3 py-2 text-xs"

@@ -66,7 +66,7 @@ export default async function FeaturePage({
   );
 
   return (
-    <article className="px-6 py-8 space-y-8">
+    <article className="space-y-8">
       <nav className="text-xs text-muted flex flex-wrap items-center gap-1.5">
         <Link href="/admin/walkthroughs" className="hover:text-foreground">Walkthroughs</Link>
         <span>›</span>

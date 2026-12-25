@@ -1,54 +1,35 @@
 "use client";
 
-import { presentations } from "@/content/registry";
 import { ChevronDown, Presentation } from "lucide-react";
+import { useDetails } from "@/components/admin-kit/admin-kit";
+import { DeckRows } from "@/components/admin/deck-details";
+import { presentations } from "@/content/registry";
 
 interface PresentationSelectorProps {
   value: string | null;
   onChange: (slug: string) => void;
 }
 
-export function PresentationSelector({
-  value,
-  onChange,
-}: PresentationSelectorProps) {
+/** The chosen presentation; clicking it lists all of them. */
+export function PresentationSelector({ value, onChange }: PresentationSelectorProps) {
+  const { open, leave } = useDetails();
   const selected = presentations.find((p) => p.slug === value);
 
   return (
-    <div className="relative">
-      <div className="relative">
-        <select
-          value={value || ""}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full appearance-none px-4 py-3 pr-10 rounded-xl border border-border bg-bg-light-surface text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition-all cursor-pointer"
-        >
-          <option value="" disabled>
-            Select a presentation...
-          </option>
-          {presentations.map((p) => (
-            <option key={p.slug} value={p.slug}>
-              {p.title}
-              {p.customer ? ` (${p.customer})` : ""}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
-      </div>
-
-      {selected && (
-        <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-          <Presentation className="w-3.5 h-3.5" />
-          <span>/{selected.slug}</span>
-          <span className="text-muted/50">·</span>
-          <span>{selected.type}</span>
-          {selected.customer && (
-            <>
-              <span className="text-muted/50">·</span>
-              <span>{selected.customer}</span>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={() => open({
+        kicker: "Studio",
+        title: "Choose a presentation",
+        body: <DeckRows decks={presentations} onPick={(deck) => leave(() => onChange(deck.slug))} />,
+      })}
+      className="flex w-full items-center gap-3 rounded-xl border border-border bg-bg-light-surface px-4 py-2.5 text-left text-sm hover:border-accent transition-colors"
+    >
+      <Presentation className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+      <span className="min-w-0 flex-1 truncate">
+        {selected ? <><b className="font-medium">{selected.title}</b> <span className="text-muted">/{selected.slug}</span></> : <span className="text-muted">Choose a presentation</span>}
+      </span>
+      <ChevronDown className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+    </button>
   );
 }

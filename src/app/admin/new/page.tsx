@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useDeckDetails } from "@/components/admin/deck-details";
 import {
   ArrowRight,
   Upload,
@@ -25,6 +26,7 @@ interface UploadedFile {
 
 export default function NewPresentationPage() {
   const router = useRouter();
+  const { reload } = useDeckDetails();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
@@ -104,6 +106,7 @@ export default function NewPresentationPage() {
 
       if (res.ok) {
         setResult({ success: true, issueUrl: data.issueUrl });
+        reload();
       } else {
         setResult({ success: false, error: data.error || "Something went wrong" });
       }
