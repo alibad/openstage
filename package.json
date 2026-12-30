@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
+    "@breezystack/lamejs": "^1.2.7",
     "@chenglou/pretext": "^0.0.5",
     "@octokit/auth-app": "^8.2.0",
     "@octokit/rest": "^22.0.1",
@@ -55,6 +56,7 @@
     "tailwind-merge": "^3.4.1",
     "three": "^0.183.2",
     "tldraw": "^4.5.8",
+    "ws": "^8.18.3",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

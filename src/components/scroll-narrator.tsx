@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/cn";
+import { createNarration, prefetchNarration, type NarrationAudio } from "@/lib/narration";
 import {
   Volume2,
   VolumeX,
@@ -68,8 +69,7 @@ export function ScrollNarrator({
     return () => window.removeEventListener(NARRATOR_OPEN_EVENT, onOpen);
   }, []);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const cacheRef = useRef<Map<string, string>>(new Map());
+  const audioRef = useRef<NarrationAudio | null>(null);
   const autoPlayRef = useRef(autoPlay);
   autoPlayRef.current = autoPlay;
 
@@ -130,40 +130,22 @@ export function ScrollNarrator({
         return;
       }
 
-      // Use cache if available
-      const cached = cacheRef.current.get(sectionId);
-      if (cached) {
-        const audio = new Audio(cached);
-        audioRef.current = audio;
-        audio.onended = () => {
-          setPlayerState("idle");
-          if (autoPlayRef.current) advanceToNext(sectionId);
-        };
-        audio.play();
-        setPlayerState("playing");
-        return;
-      }
-
       setPlayerState("loading");
       try {
-        const res = await fetch("/api/tts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: section.text, voice }),
-        });
-        if (!res.ok) throw new Error("TTS request failed");
-        const { audio: src } = await res.json();
-        cacheRef.current.set(sectionId, src);
-
-        const audio = new Audio(src);
+        const audio = createNarration({ text: section.text, voice });
         audioRef.current = audio;
         audio.onended = () => {
           setPlayerState("idle");
           if (autoPlayRef.current) advanceToNext(sectionId);
         };
-        audio.play();
+        await audio.play();
+        if (audioRef.current !== audio) return;
         setPlayerState("playing");
+        const next = sections[sections.indexOf(section) + 1];
+        if (next) void prefetchNarration({ text: next.text, voice }).catch(() => {});
+        audio.onerror = () => setPlayerState("idle");
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         console.error("Scroll narration failed:", err);
         setPlayerState("idle");
       }
@@ -173,8 +155,8 @@ export function ScrollNarrator({
 
   // Stop audio when section changes
   useEffect(() => {
-    if (audioRef.current && playerState === "playing") {
-      audioRef.current.pause();
+    if (audioRef.current && playerState !== "idle") {
+      audioRef.current.stop();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
       setPlayerState("idle");
@@ -208,7 +190,7 @@ export function ScrollNarrator({
       if (targetIdx < 0 || targetIdx >= sections.length) return;
 
       if (audioRef.current) {
-        audioRef.current.pause();
+        audioRef.current.stop();
         audioRef.current.currentTime = 0;
         audioRef.current = null;
         setPlayerState("idle");

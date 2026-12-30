@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { NARRATION_MODEL, NARRATION_PROTOCOL, synthesizeNarration } from "@/lib/realtime-narration.cjs";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const EDGE_VOICE_MAP: Record<string, string> = {
   nova: "en-US-JennyNeural",
@@ -24,63 +28,56 @@ async function generateWithEdgeTTS(text: string, voice: string): Promise<Buffer>
   return Buffer.concat(chunks);
 }
 
-async function generateWithOpenAI(text: string, voice: string): Promise<Buffer> {
-  const OpenAI = (await import("openai")).default;
-
-  if (process.env.OPENAI_API_KEY) {
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-    const response = await client.audio.speech.create({
-      model: "gpt-4o-mini-tts",
-      voice: voice as "nova" | "alloy" | "echo" | "fable" | "onyx" | "shimmer",
-      input: text,
-      response_format: "mp3",
-    });
-    return Buffer.from(await response.arrayBuffer());
-  }
-
-  if (process.env.AZURE_OPENAI_API_KEY) {
-    const { AzureOpenAI } = await import("openai");
-    const client = new AzureOpenAI({
-      endpoint: process.env.AZURE_OPENAI_ENDPOINT || "",
-      apiKey: process.env.AZURE_OPENAI_API_KEY,
-      apiVersion: "2025-04-01-preview",
-      deployment: process.env.AZURE_OPENAI_TTS_DEPLOYMENT || "tts",
-    });
-    const response = await client.audio.speech.create({
-      model: "tts-1",
-      voice: voice as "nova" | "alloy" | "echo" | "fable" | "onyx" | "shimmer",
-      input: text,
-      response_format: "mp3",
-    });
-    return Buffer.from(await response.arrayBuffer());
-  }
-
-  throw new Error("no-openai-key");
+function streamNarration(text: string, voice: string, signal: AbortSignal) {
+  const abort = new AbortController();
+  const combined = AbortSignal.any([signal, abort.signal]);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      void synthesizeNarration({
+        apiKey: process.env.OPENAI_API_KEY!, text, voice, signal: combined, encodeMp3: false,
+        onAudio: (chunk) => controller.enqueue(new Uint8Array(chunk)),
+      }).then(() => controller.close()).catch((error) => controller.error(error));
+    },
+    cancel() { abort.abort(); },
+  });
+  return new Response(body, { headers: {
+    "Content-Type": "audio/pcm; rate=24000; channels=1",
+    "Cache-Control": "private, no-store",
+    "X-Narration-Model": NARRATION_MODEL,
+    "X-Narration-Protocol": NARRATION_PROTOCOL,
+    "X-Content-Type-Options": "nosniff",
+  } });
 }
 
 export async function POST(req: NextRequest) {
-  const { text, voice = "nova", provider } = await req.json();
+  const { text, voice = "nova", provider = "openai", stream } = await req.json();
 
-  if (!text || typeof text !== "string") {
+  if (!text || typeof text !== "string" || !text.trim() || (voice !== undefined && typeof voice !== "string")) {
     return NextResponse.json({ error: "text is required" }, { status: 400 });
+  }
+
+  if (text.length > 12000) {
+    return NextResponse.json({ error: "text must be 12000 characters or fewer" }, { status: 413 });
   }
 
   try {
     let audioBuffer: Buffer;
 
-    if (provider === "openai" && (process.env.OPENAI_API_KEY || process.env.AZURE_OPENAI_API_KEY)) {
-      audioBuffer = await generateWithOpenAI(text, voice);
+    if (provider === "openai" && process.env.OPENAI_API_KEY) {
+      if (stream === true) return streamNarration(text, voice, req.signal);
+      const result = await synthesizeNarration({ apiKey: process.env.OPENAI_API_KEY!, text, voice, signal: req.signal, encodeMp3: false });
+      audioBuffer = result.wav;
     } else {
       audioBuffer = await generateWithEdgeTTS(text, voice);
     }
 
     const base64 = audioBuffer.toString("base64");
     return NextResponse.json({
-      audio: `data:audio/mp3;base64,${base64}`,
+      audio: `data:${audioBuffer.subarray(0, 4).toString() === "RIFF" ? "audio/wav" : "audio/mp3"};base64,${base64}`,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("TTS generation failed:", message);
+    console.error("TTS generation failed");
     return NextResponse.json(
       { error: `TTS failed: ${message}` },
       { status: 500 },

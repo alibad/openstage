@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Presentation } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { createNarration, prefetchNarration, type NarrationAudio } from "@/lib/narration";
 import { ProgressBar } from "./progress-bar";
 import { SlideControls } from "./slide-controls";
 import { SlideOverview } from "./slide-overview";
@@ -156,8 +157,7 @@ export function SlideDeck({ presentation }: SlideDeckProps) {
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [capturedSlideImages, setCapturedSlideImages] = useState<string[]>([]);
   const [narrationState, setNarrationState] = useState<NarrationState>("idle");
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioCacheRef = useRef<Map<number, string>>(new Map());
+  const audioRef = useRef<NarrationAudio | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const slideContentRef = useRef<HTMLDivElement>(null);
   const currentSlide = slides[currentIndex];
@@ -169,7 +169,7 @@ export function SlideDeck({ presentation }: SlideDeckProps) {
 
   const stopNarration = useCallback(() => {
     if (audioRef.current) {
-      audioRef.current.pause();
+      audioRef.current.stop();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
@@ -196,33 +196,19 @@ export function SlideDeck({ presentation }: SlideDeckProps) {
       return;
     }
 
-    const cached = audioCacheRef.current.get(currentIndex);
-    if (cached) {
-      const audio = new Audio(cached);
-      audioRef.current = audio;
-      audio.onended = () => setNarrationState("idle");
-      audio.play();
-      setNarrationState("playing");
-      return;
-    }
-
     setNarrationState("loading");
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: notes, voice: "nova" }),
-      });
-      if (!res.ok) throw new Error("TTS request failed");
-      const { audio: src } = await res.json();
-      audioCacheRef.current.set(currentIndex, src);
-
-      const audio = new Audio(src);
+      const audio = createNarration({ text: notes, voice: "nova" });
       audioRef.current = audio;
       audio.onended = () => setNarrationState("idle");
-      audio.play();
+      await audio.play();
+      if (audioRef.current !== audio) return;
       setNarrationState("playing");
+      audio.onerror = () => setNarrationState("idle");
+      const nextNotes = slides[currentIndex + 1]?.notes;
+      if (nextNotes) void prefetchNarration({ text: nextNotes, voice: "nova" }).catch(() => {});
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       console.error("Narration failed:", err);
       setNarrationState("idle");
     }
