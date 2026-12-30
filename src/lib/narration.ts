@@ -95,9 +95,10 @@ export function createNarration(request: NarrationRequest): NarrationAudio {
       if (element) return element.play();
       if (streaming && context) return context.resume();
       if (task) return task;
-      context = new AudioContext({ sampleRate: 24000 });
-      await context.resume();
-      task = new Promise<void>((resolve, reject) => {
+      task = (async () => {
+        context = new AudioContext({ sampleRate: 24000 });
+        await context.resume();
+        return new Promise<void>((resolve, reject) => {
         let first = false;
         const ready = () => { if (!first) { first = true; resolve(); } };
         (async () => {
@@ -146,7 +147,8 @@ export function createNarration(request: NarrationRequest): NarrationAudio {
           audio.stop();
           if (!first) reject(error); else if (!cancelled) audio.onerror?.();
         });
-      });
+        });
+      })().catch((error) => { audio.stop(); throw error; });
       return task;
     },
   };

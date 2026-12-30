@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/admin-session";
 import { NARRATION_MODEL, NARRATION_PROTOCOL, synthesizeNarration } from "@/lib/realtime-narration.cjs";
 
 export const runtime = "nodejs";
@@ -31,14 +32,15 @@ async function generateWithEdgeTTS(text: string, voice: string): Promise<Buffer>
 function streamNarration(text: string, voice: string, signal: AbortSignal) {
   const abort = new AbortController();
   const combined = AbortSignal.any([signal, abort.signal]);
+  let cancelled = false;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       void synthesizeNarration({
         apiKey: process.env.OPENAI_API_KEY!, text, voice, signal: combined, encodeMp3: false,
-        onAudio: (chunk) => controller.enqueue(new Uint8Array(chunk)),
-      }).then(() => controller.close()).catch((error) => controller.error(error));
+        onAudio: (chunk) => { if (!cancelled) controller.enqueue(new Uint8Array(chunk)); },
+      }).then(() => { if (!cancelled) controller.close(); }).catch((error) => { if (!cancelled) controller.error(error); });
     },
-    cancel() { abort.abort(); },
+    cancel() { cancelled = true; abort.abort(); },
   });
   return new Response(body, { headers: {
     "Content-Type": "audio/pcm; rate=24000; channels=1",
@@ -63,7 +65,9 @@ export async function POST(req: NextRequest) {
   try {
     let audioBuffer: Buffer;
 
-    if (provider === "openai" && process.env.OPENAI_API_KEY) {
+    // Narration stays open to everyone, but only a signed-in admin uses the paid
+    // voice. Public visitors hear the free one.
+    if (provider === "openai" && process.env.OPENAI_API_KEY && (await isAdminRequest(req))) {
       if (stream === true) return streamNarration(text, voice, req.signal);
       const result = await synthesizeNarration({ apiKey: process.env.OPENAI_API_KEY!, text, voice, signal: req.signal, encodeMp3: false });
       audioBuffer = result.wav;
