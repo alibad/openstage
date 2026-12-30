@@ -64,10 +64,13 @@ export function useStage(): StageContextValue {
 export function Stage({
   children,
   className,
+  style,
 }: {
   children: ReactNode;
   /** The deck background. Painted under the canvas — put it here, not on <main>. */
   className?: string;
+  /** For decks that set their background inline (`{ background: PALETTE.bg }`). */
+  style?: CSSProperties;
 }) {
   const quality = useStageQuality();
   const [declined, setDeclined] = useState(false);
@@ -79,7 +82,7 @@ export function Stage({
 
   return (
     <StageContext.Provider value={{ quality, live }}>
-      <div className={className}>
+      <div className={className} style={style}>
         {live && (
           <div
             aria-hidden
