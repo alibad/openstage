@@ -1,3 +1,4 @@
+import NativeWalkthrough from "./NativeWalkthrough";
 import type { Metadata } from "next";
 import { SITE_URL, SITE_TITLE, SITE_DESCRIPTION } from "@/lib/site";
 import { Inter, JetBrains_Mono, Noto_Sans_Arabic, Instrument_Serif } from "next/font/google";
@@ -89,6 +90,7 @@ export default function RootLayout({
           <Toaster position="bottom-left" richColors />
           <LiveTour />
         </BrandProvider>
+        <NativeWalkthrough />
       </body>
     </html>
   );
